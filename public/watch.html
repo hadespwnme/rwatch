@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RWatch — Nonton</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f0f;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #181818;
+      border-bottom: 1px solid #2a2a2a;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header a {
+      color: #e63946;
+      text-decoration: none;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .back-btn {
+      color: #aaa;
+      text-decoration: none;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .back-btn:hover { color: #fff; }
+
+    #seriesTitle {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #e0e0e0;
+      margin-left: 8px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 0;
+      height: calc(100vh - 53px);
+    }
+
+    /* Player side */
+    .player-side {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .player-wrap {
+      background: #000;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .player-wrap iframe {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      border: none;
+    }
+
+    .player-info {
+      padding: 14px 20px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    .ep-label {
+      font-size: 0.8rem;
+      color: #777;
+      margin-bottom: 4px;
+    }
+
+    .ep-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .provider-tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .provider-btn {
+      background: #252525;
+      border: 1px solid #333;
+      color: #aaa;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .provider-btn:hover { border-color: #e63946; color: #fff; }
+
+    .provider-btn.active {
+      background: #e63946;
+      border-color: #e63946;
+      color: #fff;
+    }
+
+    .scrape-ep-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-bottom: 1px solid #2a2a2a;
+      background: #161616;
+    }
+
+    .scrape-ep-bar span {
+      font-size: 0.78rem;
+      color: #666;
+      flex: 1;
+    }
+
+    button {
+      background: #e63946;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    button:hover { background: #c1121f; }
+    button:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+    .no-player {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: #555;
+      background: #000;
+      aspect-ratio: 16/9;
+    }
+
+    .no-player p { font-size: 0.9rem; }
+
+    /* Episode list side */
+    .ep-side {
+      background: #141414;
+      border-left: 1px solid #2a2a2a;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ep-side-header {
+      padding: 14px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #aaa;
+      border-bottom: 1px solid #2a2a2a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ep-count { font-size: 0.75rem; color: #555; }
+
+    .ep-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .ep-list::-webkit-scrollbar { width: 4px; }
+    .ep-list::-webkit-scrollbar-track { background: #1a1a1a; }
+    .ep-list::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    .ep-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid #1e1e1e;
+      transition: background 0.1s;
+    }
+
+    .ep-item:hover { background: #1e1e1e; }
+
+    .ep-item.active {
+      background: #1f0a0b;
+      border-left: 3px solid #e63946;
+    }
+
+    .ep-num {
+      width: 32px;
+      height: 32px;
+      background: #252525;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #aaa;
+    }
+
+    .ep-item.active .ep-num {
+      background: #e63946;
+      color: #fff;
+    }
+
+    .ep-item-info { flex: 1; min-width: 0; }
+
+    .ep-item-title {
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #ccc;
+    }
+
+    .ep-item.active .ep-item-title { color: #fff; }
+
+    .ep-item-meta {
+      font-size: 0.72rem;
+      color: #555;
+      margin-top: 2px;
+    }
+
+    .ep-status {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .ep-status.ready { background: #0d2b26; color: #2a9d8f; }
+    .ep-status.empty { background: #252525; color: #555; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #252525;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      z-index: 999;
+      max-width: 320px;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+    .toast.error { border-color: #e63946; color: #e63946; }
+    .toast.success { border-color: #2a9d8f; color: #2a9d8f; }
+
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid #fff3;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-overlay {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+      }
+      .ep-side {
+        border-left: none;
+        border-top: 1px solid #2a2a2a;
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="/">RWATCH</a>
+  <a href="/" class="back-btn">← Kembali</a>
+  <span id="seriesTitle"></span>
+</header>
+
+<div class="layout">
+  <!-- Player side -->
+  <div class="player-side">
+    <div class="player-wrap" id="playerWrap">
+      <div class="no-player" id="noPlayer">
+        <span style="font-size:2.5rem">🎬</span>
+        <p>Pilih episode untuk mulai nonton</p>
+      </div>
+    </div>
+
+    <div class="player-info" id="playerInfo" style="display:none">
+      <div class="ep-label" id="epLabel">Season 1 Episode 1</div>
+      <div class="ep-title" id="epTitleText">—</div>
+      <div class="provider-tabs" id="providerTabs"></div>
+    </div>
+
+    <div class="scrape-ep-bar" id="scrapeBar" style="display:none">
+      <span id="scrapeBarMsg">Episode ini belum punya player URL.</span>
+      <button id="scrapeEpBtn">🔍 Scrape Episode</button>
+    </div>
+  </div>
+
+  <!-- Episode list side -->
+  <div class="ep-side">
+    <div class="ep-side-header">
+      <span>Daftar Episode</span>
+      <span class="ep-count" id="epCount"></span>
+    </div>
+    <div class="ep-list" id="epList">
+      <div class="loading-overlay">Memuat...</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const BASE = '';
+  const params = new URLSearchParams(location.search);
+  const slug = params.get('slug');
+
+  if (!slug) location.href = '/';
+
+  let seriesData = null;
+  let currentEpId = null;
+  let currentIframe = null;
+
+  const toast = document.getElementById('toast');
+  function showToast(msg, type = 'success') {
+    toast.textContent = msg;
+    toast.className = `toast show ${type}`;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  // ── Load series data ────────────────────────────────────────────────────────
+  async function loadSeries() {
+    const res = await fetch(`${BASE}/api/series/${encodeURIComponent(slug)}`);
+    if (!res.ok) {
+      document.getElementById('epList').innerHTML =
+        '<div class="loading-overlay">Series tidak ditemukan.</div>';
+      return;
+    }
+    const { data } = await res.json();
+    seriesData = data;
+
+    document.title = `RWatch — ${data.series.title}`;
+    document.getElementById('seriesTitle').textContent = data.series.title;
+
+    renderEpList();
+  }
+
+  // ── Render episode list ─────────────────────────────────────────────────────
+  function renderEpList() {
+    const eps = seriesData.episodes;
+    document.getElementById('epCount').textContent = `${eps.length} ep`;
+
+    if (eps.length === 0) {
+      document.getElementById('epList').innerHTML =
+        '<div class="loading-overlay">Belum ada episode.</div>';
+      return;
+    }
+
+    document.getElementById('epList').innerHTML = eps.map(({ episode, players }) => {
+      const hasPlayers = players.length > 0;
+      const isActive = episode.id === currentEpId;
+      return `
+        <div class="ep-item ${isActive ? 'active' : ''}"
+             data-id="${episode.id}"
+             onclick="selectEpisode(${episode.id})">
+          <div class="ep-num">${episode.episode}</div>
+          <div class="ep-item-info">
+            <div class="ep-item-title">
+              ${episode.title || `Episode ${episode.episode}`}
+            </div>
+            <div class="ep-item-meta">S${episode.season} E${episode.episode}</div>
+          </div>
+          <span class="ep-status ${hasPlayers ? 'ready' : 'empty'}">
+            ${hasPlayers ? '▶' : '—'}
+          </span>
+        </div>`;
+    }).join('');
+  }
+
+  // ── Select episode ──────────────────────────────────────────────────────────
+  function selectEpisode(epId) {
+    currentEpId = epId;
+
+    // Update active state di list
+    document.querySelectorAll('.ep-item').forEach(el => {
+      el.classList.toggle('active', Number(el.dataset.id) === epId);
+    });
+
+    const epData = seriesData.episodes.find(e => e.episode.id === epId);
+    if (!epData) return;
+
+    const { episode, players } = epData;
+
+    // Update info bar
+    document.getElementById('playerInfo').style.display = 'block';
+    document.getElementById('epLabel').textContent =
+      `Season ${episode.season} Episode ${episode.episode}`;
+    document.getElementById('epTitleText').textContent =
+      episode.title || `Episode ${episode.episode}`;
+
+    // Scroll episode ke tengah
+    const activeEl = document.querySelector('.ep-item.active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    if (players.length === 0) {
+      // Belum di-scrape
+      showNoPlayer();
+      document.getElementById('scrapeBar').style.display = 'flex';
+      document.getElementById('scrapeBarMsg').textContent =
+        `Episode ${episode.episode} belum punya player URL.`;
+
+      const btn = document.getElementById('scrapeEpBtn');
+      btn.onclick = () => scrapeEpisode(episode.page_url, epId);
+      return;
+    }
+
+    document.getElementById('scrapeBar').style.display = 'none';
+
+    // Render provider tabs
+    renderProviderTabs(players);
+    // Auto-play provider pertama
+    playProvider(players[0]);
+  }
+
+  function renderProviderTabs(players) {
+    const tabs = document.getElementById('providerTabs');
+    tabs.innerHTML = players.map((p, i) => `
+      <button class="provider-btn ${i === 0 ? 'active' : ''}"
+              onclick="switchProvider(this, '${p.iframe_url}')">
+        ${p.provider.toUpperCase()}
+      </button>`).join('');
+  }
+
+  function switchProvider(btn, iframeUrl) {
+    document.querySelectorAll('.provider-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    playProvider({ iframe_url: iframeUrl });
+  }
+
+  function playProvider(player) {
+    const wrap = document.getElementById('playerWrap');
+    wrap.innerHTML = `<iframe
+      src="${player.iframe_url}"
+      allowfullscreen
+      allow="autoplay; fullscreen"
+      referrerpolicy="no-referrer"
+    ></iframe>`;
+  }
+
+  function showNoPlayer() {
+    document.getElementById('playerWrap').innerHTML = `
+      <div class="no-player">
+        <span style="font-size:2rem">🔍</span>
+        <p>Player belum tersedia untuk episode ini</p>
+      </div>`;
+  }
+
+  // ── Scrape single episode ───────────────────────────────────────────────────
+  async function scrapeEpisode(pageUrl, epId) {
+    const btn = document.getElementById('scrapeEpBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Scraping...';
+
+    try {
+      const res = await fetch(`${BASE}/api/scrape/episode`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: pageUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal scrape');
+
+      showToast(`✓ ${data.players_saved} player tersimpan`, 'success');
+
+      // Reload data dan re-select episode
+      await loadSeries();
+      selectEpisode(epId);
+    } catch (err) {
+      showToast(`✗ ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '🔍 Scrape Episode';
+    }
+  }
+
+  loadSeries();
+</script>
+</body>
+</html>
