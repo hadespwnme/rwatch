@@ -1,5 +1,7 @@
 {
   "version": 2,
+  "buildCommand": null,
+  "outputDirectory": null,
   "functions": {
     "api/scrape/full.ts": {
       "maxDuration": 60
