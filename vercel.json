@@ -1,16 +1,8 @@
 {
   "version": 2,
   "functions": {
-    "api/**/*.ts": {
-      "runtime": "@vercel/node@3",
-      "maxDuration": 10
-    },
     "api/scrape/full.ts": {
-      "runtime": "@vercel/node@3",
       "maxDuration": 60
     }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" }
-  ]
+  }
 }

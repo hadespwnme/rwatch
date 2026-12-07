@@ -9,11 +9,11 @@
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",
-    "cheerio": "^1.0.0",
-    "node-fetch": "^3.3.2"
+    "cheerio": "^1.0.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@vercel/node": "^3.0.0",
     "typescript": "^5.4.0",
     "vercel": "^37.0.0"
   }
