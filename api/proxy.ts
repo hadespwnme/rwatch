@@ -1,6 +1,33 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-const ALLOWED_HOSTS = ["videonode.de"];
+const VIDEONODE_BASE = "https://videonode.de";
+
+const FETCH_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+  "Referer": `${VIDEONODE_BASE}/`,
+  "Origin": VIDEONODE_BASE,
+  "Accept": "*/*",
+};
+
+// Resolve embedUrl dari videonode.de/api.php server-side
+async function resolveEmbedUrl(host: string, id: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${VIDEONODE_BASE}/api.php`, {
+      method: "POST",
+      headers: {
+        ...FETCH_HEADERS,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Referer": `${VIDEONODE_BASE}/iframe3/${host}/${id}`,
+      },
+      body: `host=${encodeURIComponent(host)}&id=${encodeURIComponent(id)}`,
+    });
+    if (!res.ok) return null;
+    const json = await res.json() as { embedUrl?: string };
+    return json.embedUrl ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "GET") {
@@ -12,53 +39,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: "Missing url param" });
   }
 
-  let parsed: URL;
+  // Parse videonode.de iframe URL: /iframe3/{host}/{id}
+  // Contoh: https://videonode.de/iframe3/p2p/vk0d_DXNSTKZ9f4pXQZgTA
+  let host: string | null = null;
+  let id: string | null = null;
+
   try {
-    parsed = new URL(url);
+    const parsed = new URL(url);
+    if (parsed.hostname === "videonode.de") {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      // parts: ["iframe3", "p2p", "vk0d_..."]
+      if (parts.length >= 3 && parts[0] === "iframe3") {
+        host = parts[1];
+        id = parts[2];
+      }
+    }
   } catch {
     return res.status(400).json({ error: "Invalid URL" });
   }
 
-  // Hanya izinkan host yang sudah diketahui aman
-  if (!ALLOWED_HOSTS.some((h) => parsed.hostname === h || parsed.hostname.endsWith(`.${h}`))) {
-    return res.status(403).json({ error: "Host not allowed" });
+  if (!host || !id) {
+    return res.status(400).json({ error: "URL bukan format videonode.de yang valid" });
   }
 
-  try {
-    const upstream = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
-        "Referer": "https://tv1.nontondrama.vip/",
-        "Origin": "https://tv1.nontondrama.vip",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "id-ID,id;q=0.9",
-      },
+  // Resolve embed URL dari server kita (bukan dari browser)
+  const embedUrl = await resolveEmbedUrl(host, id);
+
+  if (!embedUrl) {
+    // Fallback: kembalikan redirect ke URL asli agar dibuka langsung
+    return res.status(200).json({
+      error: "Gagal resolve embed URL",
+      fallback: url,
     });
-
-    const contentType = upstream.headers.get("content-type") ?? "text/html";
-    let body = await upstream.text();
-
-    // Patch HTML: hapus X-Frame header dari konten dan rewrite URL relatif
-    if (contentType.includes("text/html")) {
-      const proxyBase = `/api/proxy?url=`;
-
-      // Rewrite src/href relatif ke proxy
-      body = body
-        .replace(/src="\/\//g, `src="https://`)
-        .replace(/href="\/\//g, `href="https://`)
-        // Hapus frame-ancestors dari inline CSP meta tag kalau ada
-        .replace(/frame-ancestors[^;"]*/g, "frame-ancestors *");
-    }
-
-    res
-      .setHeader("Content-Type", contentType)
-      .setHeader("X-Frame-Options", "ALLOWALL")
-      .setHeader("Access-Control-Allow-Origin", "*")
-      // Hapus CSP yang restrictive
-      .setHeader("Content-Security-Policy", "")
-      .status(upstream.status)
-      .send(body);
-  } catch (err: any) {
-    res.status(502).json({ error: `Upstream error: ${err.message}` });
   }
+
+  // Kembalikan embedUrl ke frontend — frontend yang embed langsung
+  return res.status(200).json({ embedUrl });
 }

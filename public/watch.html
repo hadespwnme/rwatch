@@ -494,20 +494,49 @@
     playProvider(iframeUrl);
   }
 
-  function playProvider(iframeUrl) {
-    // Update tombol "Buka Tab Baru"
+  async function playProvider(iframeUrl) {
+    // Update tombol "Buka Tab Baru" ke URL asli
     const openBtn = document.getElementById('openTabBtn');
     if (openBtn) openBtn.href = iframeUrl;
 
     const wrap = document.getElementById('playerWrap');
-    // Gunakan proxy agar tidak diblokir X-Frame-Options
-    const proxied = `/api/proxy?url=${encodeURIComponent(iframeUrl)}`;
-    wrap.innerHTML = `<iframe
-      src="${proxied}"
-      allowfullscreen
-      allow="autoplay; fullscreen; encrypted-media"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-    ></iframe>`;
+    wrap.innerHTML = `
+      <div class="no-player">
+        <span class="spinner" style="width:28px;height:28px;border-width:3px;margin:0"></span>
+        <p style="margin-top:14px;font-size:0.85rem">Memuat player...</p>
+      </div>`;
+
+    try {
+      // Backend resolve embedUrl dari videonode.de/api.php (server-side)
+      const res = await fetch(`/api/proxy?url=${encodeURIComponent(iframeUrl)}`);
+      const data = await res.json();
+
+      if (data.embedUrl) {
+        wrap.innerHTML = `<iframe
+          src="${data.embedUrl}"
+          allowfullscreen
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+          referrerpolicy="no-referrer"
+        ></iframe>`;
+      } else {
+        showPlayerError(iframeUrl);
+      }
+    } catch (e) {
+      showPlayerError(iframeUrl);
+    }
+  }
+
+  function showPlayerError(iframeUrl) {
+    document.getElementById('playerWrap').innerHTML = `
+      <div class="no-player" style="gap:14px">
+        <span style="font-size:2rem">⚠️</span>
+        <p style="font-size:0.85rem">Player gagal dimuat.</p>
+        <a href="${iframeUrl}" target="_blank"
+           style="background:#e63946;color:#fff;padding:8px 20px;border-radius:6px;
+                  text-decoration:none;font-size:0.82rem;font-weight:600;">
+          ↗ Buka di Tab Baru
+        </a>
+      </div>`;
   }
 
   function showNoPlayer() {
