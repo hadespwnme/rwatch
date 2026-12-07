@@ -467,7 +467,7 @@
     // Render provider tabs
     renderProviderTabs(players);
     // Auto-play provider pertama
-    playProvider(players[0]);
+    playProvider(players[0].iframe_url);
   }
 
   function renderProviderTabs(players) {
@@ -477,21 +477,36 @@
               onclick="switchProvider(this, '${p.iframe_url}')">
         ${p.provider.toUpperCase()}
       </button>`).join('');
+
+    // Tombol buka di tab baru sebagai fallback
+    tabs.innerHTML += `
+      <a id="openTabBtn" href="#" target="_blank"
+         style="margin-left:auto;display:flex;align-items:center;gap:5px;
+                color:#777;font-size:0.78rem;text-decoration:none;padding:4px 8px;
+                border:1px solid #333;border-radius:6px;">
+        ↗ Buka Tab Baru
+      </a>`;
   }
 
   function switchProvider(btn, iframeUrl) {
     document.querySelectorAll('.provider-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    playProvider({ iframe_url: iframeUrl });
+    playProvider(iframeUrl);
   }
 
-  function playProvider(player) {
+  function playProvider(iframeUrl) {
+    // Update tombol "Buka Tab Baru"
+    const openBtn = document.getElementById('openTabBtn');
+    if (openBtn) openBtn.href = iframeUrl;
+
     const wrap = document.getElementById('playerWrap');
+    // Gunakan proxy agar tidak diblokir X-Frame-Options
+    const proxied = `/api/proxy?url=${encodeURIComponent(iframeUrl)}`;
     wrap.innerHTML = `<iframe
-      src="${player.iframe_url}"
+      src="${proxied}"
       allowfullscreen
-      allow="autoplay; fullscreen"
-      referrerpolicy="no-referrer"
+      allow="autoplay; fullscreen; encrypted-media"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
     ></iframe>`;
   }
 
