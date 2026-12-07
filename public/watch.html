@@ -477,15 +477,6 @@
               onclick="switchProvider(this, '${p.iframe_url}')">
         ${p.provider.toUpperCase()}
       </button>`).join('');
-
-    // Tombol buka di tab baru sebagai fallback
-    tabs.innerHTML += `
-      <a id="openTabBtn" href="#" target="_blank"
-         style="margin-left:auto;display:flex;align-items:center;gap:5px;
-                color:#777;font-size:0.78rem;text-decoration:none;padding:4px 8px;
-                border:1px solid #333;border-radius:6px;">
-        ↗ Buka Tab Baru
-      </a>`;
   }
 
   function switchProvider(btn, iframeUrl) {
@@ -494,49 +485,43 @@
     playProvider(iframeUrl);
   }
 
-  async function playProvider(iframeUrl) {
-    // Update tombol "Buka Tab Baru" ke URL asli
-    const openBtn = document.getElementById('openTabBtn');
-    if (openBtn) openBtn.href = iframeUrl;
-
+  function playProvider(iframeUrl) {
     const wrap = document.getElementById('playerWrap');
     wrap.innerHTML = `
-      <div class="no-player">
-        <span class="spinner" style="width:28px;height:28px;border-width:3px;margin:0"></span>
-        <p style="margin-top:14px;font-size:0.85rem">Memuat player...</p>
-      </div>`;
-
-    try {
-      // Backend resolve embedUrl dari videonode.de/api.php (server-side)
-      const res = await fetch(`/api/proxy?url=${encodeURIComponent(iframeUrl)}`);
-      const data = await res.json();
-
-      if (data.embedUrl) {
-        wrap.innerHTML = `<iframe
-          src="${data.embedUrl}"
-          allowfullscreen
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-          referrerpolicy="no-referrer"
-        ></iframe>`;
-      } else {
-        showPlayerError(iframeUrl);
-      }
-    } catch (e) {
-      showPlayerError(iframeUrl);
-    }
-  }
-
-  function showPlayerError(iframeUrl) {
-    document.getElementById('playerWrap').innerHTML = `
-      <div class="no-player" style="gap:14px">
-        <span style="font-size:2rem">⚠️</span>
-        <p style="font-size:0.85rem">Player gagal dimuat.</p>
+      <div class="no-player" style="gap:18px;flex-direction:column">
+        <span style="font-size:2.8rem">▶</span>
+        <p style="font-size:0.95rem;color:#ccc;font-weight:600">Siap Diputar</p>
+        <p style="font-size:0.75rem;color:#555;max-width:280px;text-align:center;line-height:1.5">
+          Player dibuka di jendela terpisah karena pembatasan domain dari penyedia video.
+        </p>
+        <button onclick="openPlayer('${iframeUrl}')"
+          style="background:#e63946;color:#fff;border:none;border-radius:8px;
+                 padding:13px 36px;font-size:1rem;font-weight:700;cursor:pointer;
+                 letter-spacing:0.5px;transition:background 0.15s"
+          onmouseover="this.style.background='#c1121f'"
+          onmouseout="this.style.background='#e63946'">
+          ▶ Putar Episode
+        </button>
         <a href="${iframeUrl}" target="_blank"
-           style="background:#e63946;color:#fff;padding:8px 20px;border-radius:6px;
-                  text-decoration:none;font-size:0.82rem;font-weight:600;">
-          ↗ Buka di Tab Baru
+           style="color:#444;font-size:0.76rem;text-decoration:underline;cursor:pointer">
+          atau buka di tab baru
         </a>
       </div>`;
+  }
+
+  function openPlayer(url) {
+    const w = 980, h = 560;
+    const left = Math.max(0, (screen.width  - w) / 2);
+    const top  = Math.max(0, (screen.height - h) / 2);
+    const popup = window.open(
+      url, 'rwatch_player',
+      `width=${w},height=${h},left=${left},top=${top},` +
+      `toolbar=0,menubar=0,location=0,status=0,scrollbars=0,resizable=1`
+    );
+    // Kalau popup diblokir browser, fallback ke tab baru
+    if (!popup || popup.closed) {
+      window.open(url, '_blank');
+    }
   }
 
   function showNoPlayer() {
